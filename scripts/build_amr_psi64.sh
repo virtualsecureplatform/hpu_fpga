@@ -8,6 +8,7 @@
 #   XILINX_PATH      directory holding <version>/Vivado and <version>/Vitis (required)
 #   HPU_FREQ_MHZ     350 or 400 (default 400, as upstream)
 #   HPU_MAX_THREADS  Vivado threads (default 8)
+#   HPU_POST_ROUTE_PHYSOPT  1: phys_opt_design after routing when setup slack is negative
 #   HPU_SYNTH_JOBS   parallel out-of-context synthesis runs (default 1, for a 96 GiB host)
 set -eo pipefail
 if [[ $# -ne 2 ]]; then

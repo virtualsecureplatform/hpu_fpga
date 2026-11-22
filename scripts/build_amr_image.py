@@ -36,7 +36,9 @@ def timing(report):
 def routed_timing_report(build):
     # Vivado names the report after the last implementation step that ran.
     run = build / 'top_hpu/prj.runs/impl_1'
-    for name in ('top_hpu_timing_summary_postroute_physopted.rpt', 'top_hpu_timing_summary_routed.rpt'):
+    # post_route_physopt_timing_summary.rpt: written by hook_route.post.tcl (HPU_POST_ROUTE_PHYSOPT=1).
+    for name in ('post_route_physopt_timing_summary.rpt', 'top_hpu_timing_summary_postroute_physopted.rpt',
+                 'top_hpu_timing_summary_routed.rpt'):
         if (run / name).is_file():
             return run / name
     raise RuntimeError(f'No routed timing summary in {run}')
