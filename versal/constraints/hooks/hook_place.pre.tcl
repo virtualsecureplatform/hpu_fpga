@@ -129,3 +129,12 @@ if {$::ntt_psi == 64} {
       common::send_msg_id {NOC_PIN-1} {WARNING} "no NoC pin for PSI ${::ntt_psi} ($noc_pin): place_design solves the NoC freely"
   }
 }
+
+#---------------------------------------------------------------------------------------------
+# Opt-in setup margin on prc_clk during placement and routing (HPU_OVERCONSTRAIN_NS, in ns).
+# hook_route.post.tcl removes it before the final timing is measured.
+#---------------------------------------------------------------------------------------------
+if {[info exists ::env(HPU_OVERCONSTRAIN_NS)] && $::env(HPU_OVERCONSTRAIN_NS) > 0} {
+  puts "HPU overconstraint: prc_clk setup uncertainty $::env(HPU_OVERCONSTRAIN_NS) ns for place_design"
+  set_clock_uncertainty -setup $::env(HPU_OVERCONSTRAIN_NS) [get_clocks prc_clk]
+}

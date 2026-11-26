@@ -3,6 +3,12 @@
 
 # Put here commands to be applied post route_design.
 
+# Remove the opt-in placement/routing margin (HPU_OVERCONSTRAIN_NS) before timing is judged.
+if {[info exists ::env(HPU_OVERCONSTRAIN_NS)] && $::env(HPU_OVERCONSTRAIN_NS) > 0} {
+  set_clock_uncertainty -setup 0 [get_clocks prc_clk]
+  puts "HPU overconstraint removed after route_design"
+}
+
 # Opt-in recovery of a small setup miss (HPU_POST_ROUTE_PHYSOPT=1). Does nothing when
 # routing meets timing, so the default flow is unchanged.
 if {[info exists ::env(HPU_POST_ROUTE_PHYSOPT)] && $::env(HPU_POST_ROUTE_PHYSOPT) eq "1"} {

@@ -17,7 +17,7 @@ bring-up history, its signoff tooling and the investigation notes.
 | PCIe address map (`versal/scripts/bd/bd_main.tcl`, `bd_noc_wrapper.tcl`) | PF0 BAR0 `0x0..0x7fffff` maps to DDR `0x10000000` (AMR sGCQ and payload). HPU and MHDMA registers move to BAR0 `0x02000000..0x0205ffff`. |
 | NoC pin (`versal/constraints/noc/top_hpu_psi64.ncr`) | The pinned NoC solution carries the PCIe remaps; only those seven entries are changed to the AMR map. Routing and QoS are upstream's. |
 | Firmware (`fw/arm/amr/`) | AMR's AMC firmware is built with the HPU application linked in. `hpu_app.c` is generated from `src/amc.c`; `ucore.c`, `mhdma_driver.c`, `stream_isc.c` and `ucore_lat.c` are used unchanged. |
-| Build knobs | `HPU_FREQ_MHZ` (350 or 400), `HPU_MAX_THREADS`, `HPU_SYNTH_JOBS`, `HPU_BUILD_OUTDIR`, `HPU_STOP_AFTER_ROUTE`, `HPU_POST_ROUTE_PHYSOPT` (post-route `phys_opt_design` when setup slack is negative). Defaults are upstream's. |
+| Build knobs | `HPU_FREQ_MHZ` (350 or 400), `HPU_MAX_THREADS`, `HPU_SYNTH_JOBS`, `HPU_BUILD_OUTDIR`, `HPU_STOP_AFTER_ROUTE`, `HPU_OVERCONSTRAIN_NS` (extra `prc_clk` setup margin during place and route, removed before signoff), `HPU_POST_ROUTE_PHYSOPT` (post-route `phys_opt_design` when setup slack is negative). Defaults are upstream's. |
 | Packaging | `scripts/build_amr_image.py` merges the PL image and the firmware into one PDI and writes a release manifest. |
 | Host | `scripts/setup_amr_host.sh` (QDMA on PF1), `scripts/program_amr_hpu.sh` (flash partition 1). |
 
