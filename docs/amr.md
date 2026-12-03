@@ -16,10 +16,10 @@ bring-up history, its signoff tooling and the investigation notes.
 | --- | --- |
 | PCIe address map (`versal/scripts/bd/bd_main.tcl`, `bd_noc_wrapper.tcl`) | PF0 BAR0 `0x0..0x7fffff` maps to DDR `0x10000000` (AMR sGCQ and payload). HPU and MHDMA registers move to BAR0 `0x02000000..0x0205ffff`. |
 | NoC pin (`versal/constraints/noc/top_hpu_psi64.ncr`) | The pinned NoC solution carries the PCIe remaps; only those seven entries are changed to the AMR map. Routing and QoS are upstream's. |
-| Firmware (`fw/arm/amr/`) | AMR's AMC firmware is built with the HPU application linked in. `hpu_app.c` is generated from `src/amc.c`; `ucore.c`, `mhdma_driver.c`, `stream_isc.c` and `ucore_lat.c` are used unchanged. |
+| Firmware (`fw/arm/amr/`) | AMR's AMC firmware is built with the HPU application linked in. `hpu_app.c` is generated from `src/amc.c`; `ucore.c`, `mhdma_driver.c`, `stream_isc.c` and `ucore_lat.c` are used unchanged. The HPU sources are built with `-O3` and print errors only (as upstream); AMR's own code stays a Debug build. |
 | Build knobs | `HPU_FREQ_MHZ` (350 or 400), `HPU_MAX_THREADS`, `HPU_SYNTH_JOBS`, `HPU_BUILD_OUTDIR`, `HPU_STOP_AFTER_ROUTE`, `HPU_OVERCONSTRAIN_NS` (extra `prc_clk` setup margin during place and route, removed before signoff), `HPU_POST_ROUTE_PHYSOPT` (post-route `phys_opt_design` when setup slack is negative). Defaults are upstream's. |
 | Packaging | `scripts/build_amr_image.py` merges the PL image and the firmware into one PDI and writes a release manifest. |
-| Host | `scripts/setup_amr_host.sh` (QDMA on PF1), `scripts/program_amr_hpu.sh` (flash partition 1). |
+| Host | `scripts/setup_amr_host.sh` (QDMA on PF1, with the driver patch below), `scripts/program_amr_hpu.sh` (flash partition 1). |
 
 The RTL, the clock and reset structure, the constraints and the implementation hooks
 are upstream's. The PL design therefore differs from the AVED one only in the NoC
@@ -84,6 +84,23 @@ sudo scripts/program_amr_hpu.sh <release>/hpu_psi64_400mhz_amr.pdi [BB:DD.F]
 it. It does not select the partition or reboot; partition 0 stays as the recovery
 image. After booting partition 1, run `scripts/setup_amr_host.sh` again if PCIe
 re-enumeration removed the QDMA queues.
+
+The reset performed by `ami_tool device_boot` always removes the queues.
+
+### QDMA driver patch
+
+`setup_amr_host.sh` applies `scripts/patches/qdma-2025.2-uninterruptible-completion-wait.patch`
+to its staged copy of the driver; the submodule stays unmodified. In the stock driver a
+signal (process exit, `SIGSTOP`) cancels a request whose descriptor is already in the ring.
+The completion then leaves a stale credit on that queue, and later overlapping requests can
+be reported as done before their data arrives. A real 10 s DMA timeout still has this
+effect: recreate the queues after one. An already loaded module is not replaced by
+`modprobe`; run `sudo rmmod qdma_pf` before the script when updating the driver.
+
+### Temperature
+
+Under sustained load the card draws about 240 W. Watch `ami_tool sensors`: the device limits
+are 92 C (warning), 100 C (critical) and 105 C (fatal).
 
 ## Host software
 

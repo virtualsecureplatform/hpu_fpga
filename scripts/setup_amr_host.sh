@@ -21,6 +21,9 @@ if [[ ${EUID} -ne 0 ]]; then
   mkdir -p "${stage_dir}/scripts" "${stage_dir}/third_party/dma_ip_drivers/QDMA"
   cp "${BASH_SOURCE[0]}" "${stage_dir}/scripts/setup_amr_host.sh"
   cp -R "${qdma_dir}" "${stage_dir}/third_party/dma_ip_drivers/QDMA/linux-kernel"
+  # A signal during a DMA wait desynchronises the queue in the stock driver.
+  patch -p1 -d "${stage_dir}/third_party/dma_ip_drivers/QDMA/linux-kernel" \
+    < "${script_dir}/patches/qdma-2025.2-uninterruptible-completion-wait.patch"
   echo "Staged host setup on local disk: ${stage_dir}"
   echo "Requesting sudo to build, install and configure QDMA."
   echo "Staging files are retained for troubleshooting."
@@ -34,6 +37,11 @@ if [[ ! -d /lib/modules/$(uname -r)/build ]]; then
 fi
 if [[ ! -f /usr/include/libaio.h ]]; then
   echo "Missing libaio headers. Install libaio-dev before building QDMA tools." >&2
+  exit 1
+fi
+
+if ! grep -q qdma_waitq_wait_cmpl_timeout "${qdma_dir}/driver/libqdma/libqdma_export.c"; then
+  echo "QDMA driver is not patched. Run this script without sudo; it asks for it." >&2
   exit 1
 fi
 

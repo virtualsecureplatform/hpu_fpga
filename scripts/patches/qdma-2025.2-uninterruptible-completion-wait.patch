@@ -1,0 +1,44 @@
+diff -ru a/driver/libqdma/libqdma_export.c b/driver/libqdma/libqdma_export.c
+--- a/driver/libqdma/libqdma_export.c	2026-12-03 16:04:43.253979597 +0000
++++ b/driver/libqdma/libqdma_export.c	2026-12-03 16:04:43.365981927 +0000
+@@ -259,7 +259,12 @@
+ 				(descq->pidx == descq->cidx),
+ 				msecs_to_jiffies(req->timeout_ms));
+ #else
+-		qdma_waitq_wait_event_timeout(cb->wq, cb->done,
++		/* HPU: not interruptible. A signal (SIGSTOP, process exit) must not
++		 * cancel a request whose descriptor is already in the ring: its late
++		 * completion would leave a stale credit on the queue and the DMA would
++		 * hit an unmapped buffer.
++		 */
++		qdma_waitq_wait_cmpl_timeout(cb->wq, cb->done,
+ 				msecs_to_jiffies(req->timeout_ms));
+ #endif
+ 	} else {
+diff -ru a/driver/libqdma/qdma_compat.h b/driver/libqdma/qdma_compat.h
+--- a/driver/libqdma/qdma_compat.h	2026-12-03 16:04:43.253979597 +0000
++++ b/driver/libqdma/qdma_compat.h	2026-12-03 16:04:43.365981927 +0000
+@@ -49,9 +49,10 @@
+ #ifdef RHEL_RELEASE_VERSION
+ #define qdma_wait_queue                 wait_queue_head_t
+ #define qdma_waitq_init                 init_waitqueue_head
+-#define qdma_waitq_wakeup               wake_up_interruptible
++#define qdma_waitq_wakeup               wake_up
+ #define qdma_waitq_wait_event           wait_event_interruptible
+ #define qdma_waitq_wait_event_timeout   wait_event_interruptible_timeout
++#define qdma_waitq_wait_cmpl_timeout    wait_event_timeout
+ #else
+ /* use simple wait queue (swaitq) with kernels > 4.6.0 but < 4.19.0  */
+ #if ((KERNEL_VERSION(4, 6, 0) <= LINUX_VERSION_CODE) && \
+@@ -69,9 +70,10 @@
+ 
+ #define qdma_wait_queue                 wait_queue_head_t
+ #define qdma_waitq_init                 init_waitqueue_head
+-#define qdma_waitq_wakeup               wake_up_interruptible
++#define qdma_waitq_wakeup               wake_up
+ #define qdma_waitq_wait_event           wait_event_interruptible
+ #define qdma_waitq_wait_event_timeout   wait_event_interruptible_timeout
++#define qdma_waitq_wait_cmpl_timeout    wait_event_timeout
+ 
+ #endif  /* swaitq */
+ #endif
