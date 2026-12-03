@@ -8,6 +8,19 @@
 #define HAL_RPU_SHARED_MEMORY_BASE_ADDR HPU_SHARED_BASE
 #define HAL_INVALIDATE_CACHE_DATA(addr, size) Xil_DCacheInvalidateRange(addr, size)
 #define XPAR_AXI_FIFO_0_BASEADDR XPAR_XLLFIFO_0_BASEADDR
+/* Upstream prints errors only (AMC_OUTPUT_LEVEL is ERROR, its lowest level). AMR orders the levels
+ * differently and prints up to WARNING, which includes LOG and INFO: every IOp and every ISC flush
+ * would then wait on the 115200 baud UART. Keep the arguments type-checked, emit nothing. */
+#include "pll.h"
+#define HPU_PLL_OFF( t, m, ... ) do { if (0) vPLL_Output( PLL_OUTPUT_LEVEL_DEBUG, "[" t "] " m, ##__VA_ARGS__ ); } while (0)
+#undef PLL_INF
+#undef PLL_LOG
+#undef PLL_WRN
+#undef PLL_DBG
+#define PLL_INF HPU_PLL_OFF
+#define PLL_LOG HPU_PLL_OFF
+#define PLL_WRN HPU_PLL_OFF
+#define PLL_DBG HPU_PLL_OFF
 #ifndef RETRY
 #define RETRY ( 2 )
 #endif

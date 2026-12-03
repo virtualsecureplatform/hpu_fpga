@@ -30,7 +30,9 @@ target_include_directories(${NAME} PRIVATE
     ${HPU_APP_DIR}/src/device_drivers/stream_isc)
 target_compile_definitions(${NAME} PRIVATE AMC_HPU_APP)
 # The HPU sources expect the AVED HAL names: map them onto AMR's profile.
+# They translate every DOp in software, so they get upstream's optimisation flags even though
+# AMR's own management code is built as Debug (it does not compile at -O3).
 set_source_files_properties(${HPU_APP_SOURCES}
-    PROPERTIES COMPILE_OPTIONS "-include;${HPU_APP_DIR}/amr/hpu_profile.h")
+    PROPERTIES COMPILE_OPTIONS "-include;${HPU_APP_DIR}/amr/hpu_profile.h;-O3;-funroll-loops;-fomit-frame-pointer")
 set(AMC_LINKER_SCRIPT "${HPU_APP_DIR}/src/lscript.ld")
 target_link_options(${NAME} PRIVATE "-specs=${BSP_SPECS}" -Wl,--undefined=_boot "-Wl,-Map,${CMAKE_BINARY_DIR}/amc.map")
